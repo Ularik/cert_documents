@@ -207,7 +207,7 @@ export default function TaskCalendar({
         </CardTitle>
       </CardHeader>
 
-      <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Календарь */}
         <div>
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -239,13 +239,13 @@ export default function TaskCalendar({
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium uppercase tracking-wide text-zinc-400">
+          <div className="grid grid-cols-[repeat(5,minmax(0,1fr))_repeat(2,minmax(0,0.6fr))] gap-1 text-center text-[11px] font-medium uppercase tracking-wide text-zinc-400">
             {WEEKDAYS.map((weekday) => (
               <div key={weekday} className="py-1">{weekday}</div>
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-[repeat(5,minmax(0,1fr))_repeat(2,minmax(0,0.6fr))] gap-1">
             {days.map((day) => {
               const key = toDateKey(day);
               const dayEntries = entriesByDay.get(key) ?? [];
@@ -265,7 +265,7 @@ export default function TaskCalendar({
                   aria-pressed={isSelected}
                   aria-label={dayEntries.length ? `${label}: записей — ${dayEntries.length}` : label}
                   className={cn(
-                    "flex h-16 flex-col items-start justify-between rounded-md border p-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 sm:h-20",
+                    "flex h-16 min-w-0 flex-col items-start justify-between overflow-hidden rounded-md border p-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 sm:h-20",
                     isSelected
                       ? "border-zinc-900 bg-zinc-900 text-white"
                       : "border-zinc-100 hover:border-zinc-300 hover:bg-zinc-50",
@@ -283,7 +283,7 @@ export default function TaskCalendar({
                   </span>
 
                   {dayEntries.length > 0 && (
-                    <span className="flex w-full items-center gap-1">
+                    <span className="flex w-full flex-wrap items-center gap-1">
                       {dayEntries.slice(0, MAX_DOTS).map((entry) => (
                         <span
                           key={entry.key}

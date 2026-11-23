@@ -19,6 +19,10 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 const PAGE_SIZE = 20;
 
+function formatUserName(user: { last_name?: string | null; username: string }) {
+  return [user.last_name, user.username].filter(Boolean).join(" ");
+}
+
 const statusLabels: Record<TasksStatus, string> = {
   NEW: "Новая",
   PROGRESS: "В работе",
@@ -101,6 +105,20 @@ export default function TaskStatusListDialog({
                       </p>
                       <p className="mt-0.5 text-xs text-zinc-500">
                         Срок: {formatTaskDeadline(task.deadlines)}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-zinc-500">
+                        Автор:{" "}
+                        <span className="text-zinc-700">
+                          {task.author ? formatUserName(task.author) : "—"}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-zinc-500">
+                        {task.executors?.length > 1 ? "Исполнители" : "Исполнитель"}:{" "}
+                        <span className="text-zinc-700">
+                          {task.executors?.length
+                            ? task.executors.map(formatUserName).join(", ")
+                            : "не назначен"}
+                        </span>
                       </p>
                     </div>
                     <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] text-zinc-600">
