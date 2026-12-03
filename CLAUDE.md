@@ -37,9 +37,9 @@ Layering is router → service → repository, all wired through `DbManager` (`s
 - `BaseRepository` (`src/repositories/base.py`) is generic over `model` + `schema` and returns Pydantic schemas, not ORM objects. It translates asyncpg unique/FK violations into `UniqueObjIsExistException` / `ObjectNotFoundException`; `src/exceptions/exception_handlers.py` maps those to HTTP errors.
 - Services (`src/services/`) take a `DbManager` and hold business rules (e.g. `BaseService.get_user_management_id`).
 
-Auth and roles (`src/routers/dependencies.py`): JWT in the `access_token` **cookie** (not an Authorization header). `UserStatus` roles are `ADMIN, DIVISION_HEAD, MANAGEMENT_HEAD, HEAD, DEPUTY, USER`. `src/routers/api.py` mounts everything under `/api` with role gates per prefix:
-- `/api/admin` → ADMIN, DIVISION_HEAD
-- `/api/head` → ADMIN, DIVISION_HEAD, HEAD, DEPUTY
+Auth and roles (`src/routers/dependencies.py`): JWT in the `access_token` **cookie** (not an Authorization header). `UserStatus` roles are `ADMIN, DEPUTY_CHAIRMAN, DIVISION_HEAD, MANAGEMENT_HEAD, HEAD, DEPUTY, USER`. `DEPUTY_CHAIRMAN` («Зам председателя», rank 55 in `ROLE_RANK`) sits above DIVISION_HEAD and has the same admin-tier access (`ADMIN_TIER`); only ADMIN may create, edit or delete a DEPUTY_CHAIRMAN. `src/routers/api.py` mounts everything under `/api` with role gates per prefix:
+- `/api/admin` → ADMIN, DEPUTY_CHAIRMAN, DIVISION_HEAD
+- `/api/head` → ADMIN, DEPUTY_CHAIRMAN, DIVISION_HEAD, HEAD, DEPUTY
 - `/api/management-head` → MANAGEMENT_HEAD only; it reuses the admin departments/users routers and head task-write router, plus its own task-read router
 - shared `/api/tasks`, `/api/users`, replies, departments, managements — `/api/tasks` is **forbidden to MANAGEMENT_HEAD** (they must use their own prefix)
 
@@ -47,7 +47,11 @@ Acting mode ("заместитель начальника управления")
 
 Notifications: `TasksService.create_task` / `update_task` call `db.notifications.add_task_assigned` for newly assigned executors (never the author) → table `notifications`; `GET /api/notifications?unread=true` and `POST /api/notifications/read {"ids": [...]}` (no ids = all own). The frontend `src/features/task-assigned-alerts` (mounted in `RolesLayout`) polls unread every 15 s and shows sonner toasts; open/close marks them read.
 
+Reassignment ("переназначение"): `POST /api/tasks/{id}/forward {"executor_ids": [...], "comment"}` (MANAGEMENT_HEAD: `/api/management-head/tasks/{id}/forward`) hands a task to strictly lower-ranked users in the actor's zone and within the task's managements/departments (`can_forward_task` / `forward_recipient_error` in `task_access.py`); recipients are added to executors, the forwarder stays. Every hand-off (also executors added on create/update/`assign_executors`) is a row in `task_assignments` whose `parent_id` is the row through which the forwarder received the task, forming a tree; `GET …/{id}/assignments` returns it flat. The department .docx report prints the chain ("Поручение: A → B → C"). Frontend: `src/features/forward-task` (button + tree in `TaskDetail`).
+
 Department report: `GET /api/reports/departments/{id}?date_from=&date_to=` (dates inclusive, Bishkek time, max 1 year) returns a .docx built by `src/utils/department_report.py` (python-docx). A task counts for an employee if it went DONE in the period (`Tasks.done_at`, set/cleared by `TasksService.change_status` together with `done_by_id`) and they are its executor from this department; tasks with no executors count for `done_by`. Access: ADMIN/DIVISION_HEAD any department, MANAGEMENT_HEAD own management, HEAD/DEPUTY own department. Frontend: `src/features/department-report` (button on the heads dashboard and the admin/management-head department pages).
+
+Division-wide tasks: DIVISION_HEAD / DEPUTY_CHAIRMAN have no department or management (`is_division_level` in `task_access.py`). If such a user is among a task's executors (on create/update), `_resolve_targets` ignores the chosen departments/managements and makes the task `MANAGEMENTS` over **all** managements with no departments; only ADMIN_TIER may do this (403 otherwise). Forwarding to such a user widens the task the same way. Likewise a MANAGEMENT_HEAD executor without a department (`is_management_level`) makes the task `MANAGEMENTS` over their management (plus the managements of any other executors), ignoring chosen departments; allowed for ADMIN_TIER and for a MANAGEMENT_HEAD within their own management; forwarding to one adds their management and clears departments. Frontend helpers: `isDivisionLevelUser` / `isManagementLevelUser` in `entities/user/model/roles.ts`.
 
 Task-creation scoping rules are documented in `users.puml`: executors must belong to the task's department; HEAD/DEPUTY/USER are limited to their own department, MANAGEMENT_HEAD to their own management.
 

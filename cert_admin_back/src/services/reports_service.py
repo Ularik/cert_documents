@@ -51,7 +51,12 @@ class ReportsService(BaseService):
             )
             for m in members
         }
+        chains = await self.db.task_assignments.get_chains(list({row.task_id for row in rows}))
         for row in rows:
+            row.chain = chains.get((row.task_id, row.user_id), [])
+            # задача на управление/отдел целиком: первая передача — от руководителя, а не от автора
+            if row.chain and row.author_name and row.chain[0] != row.author_name:
+                row.chain = [row.author_name, *row.chain]
             if row.user_id in employees:
                 employees[row.user_id].tasks.append(row)
 
@@ -75,9 +80,9 @@ class ReportsService(BaseService):
         return content, filename
 
     async def _can_report(self, actor, department) -> bool:
-        """ADMIN/DIVISION_HEAD — любой отдел, начальник управления — отделы своего управления,
+        """ADMIN/DEPUTY_CHAIRMAN/DIVISION_HEAD — любой отдел, начальник управления — отделы своего управления,
         начальник отдела и заместитель — свой отдел."""
-        if actor.status in {"ADMIN", "DIVISION_HEAD"}:
+        if actor.status in {"ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD"}:
             return True
         if actor.status == "MANAGEMENT_HEAD":
             return await self.get_user_management_id(actor) == department.management_id

@@ -50,13 +50,21 @@ export default function UserTaskDetailPage({
 
   if (isPending || isUserPending) return <TaskDetailSkeleton />;
 
+  // Доступ: задача своего отдела, либо пользователь — исполнитель/автор.
+  // Задача, перепоручённая от Руководителя подразделения, становится задачей
+  // всех управлений без отделов, поэтому одной проверки по отделу мало.
+  const userId = user ? String(user.id) : null;
   const hasDepartmentAccess = Boolean(
     user?.department_id &&
     task?.departments?.some(
       (department) => String(department.id) === String(user.department_id),
     ),
   );
-  if (isError || !task || !hasDepartmentAccess) {
+  const isExecutor = Boolean(
+    userId && task?.executors?.some((executor) => String(executor.id) === userId),
+  );
+  const isAuthor = Boolean(userId && task && String(task.author_id) === userId);
+  if (isError || !task || !(hasDepartmentAccess || isExecutor || isAuthor)) {
     return (
       <div className="mx-auto max-w-5xl space-y-5 p-6">
         <Card className="border-red-200 bg-red-50/50">

@@ -13,6 +13,7 @@ from src.routers.notes import router as notes_router
 from src.routers.logs import router as logs_router
 from src.routers.notifications import router as notifications_router
 from src.routers.reports import router as reports_router
+from src.routers.task_assignments import router as task_assignments_router
 
 
 
@@ -43,6 +44,7 @@ router.include_router(user_router)
 router.include_router(departments_router)
 router.include_router(managements_router)
 router.include_router(router_tasks, dependencies=[Depends(get_general_task_user)])
+router.include_router(task_assignments_router, dependencies=[Depends(get_general_task_user)])
 router.include_router(reply_router)
 router.include_router(notes_router)
 router.include_router(logs_router)

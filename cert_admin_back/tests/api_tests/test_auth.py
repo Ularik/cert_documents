@@ -75,6 +75,7 @@ async def test_get_user_roles(ac: AsyncClient):
     assert response.status_code == 200
     assert response.json() == [
         "ADMIN",
+        "DEPUTY_CHAIRMAN",
         "DIVISION_HEAD",
         "MANAGEMENT_HEAD",
         "HEAD",

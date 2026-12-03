@@ -280,6 +280,7 @@ export default function ExecutorDetail({
                         setValue("department_id", null);
                       } else if (
                         value === "ADMIN" ||
+                        value === "DEPUTY_CHAIRMAN" ||
                         value === "DIVISION_HEAD"
                       ) {
                         setValue("department_id", null);
@@ -295,6 +296,7 @@ export default function ExecutorDetail({
                       {(isAdmin
                         ? [
                             ["ADMIN", "Администратор (ADMIN)"],
+                            ["DEPUTY_CHAIRMAN", "Зам председателя (DEPUTY_CHAIRMAN)"],
                             ["DIVISION_HEAD", "Руководитель подразделения (DIVISION_HEAD)"],
                             ["MANAGEMENT_HEAD", "Начальник управления (MANAGEMENT_HEAD)"],
                             ["HEAD", "Начальник отдела (HEAD)"],

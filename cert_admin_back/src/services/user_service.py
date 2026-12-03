@@ -92,8 +92,10 @@ class UserService(BaseService):
     ) -> UserOutSchema:
         actor = await self.db.users.get_actor(id=actor_id)
         allowed_roles = (
-            {"DIVISION_HEAD", "MANAGEMENT_HEAD", "HEAD", "DEPUTY", "USER"}
-            if actor.status in {"ADMIN", "DIVISION_HEAD"}
+            {"DEPUTY_CHAIRMAN", "DIVISION_HEAD", "MANAGEMENT_HEAD", "HEAD", "DEPUTY", "USER"}
+            if actor.status == "ADMIN"
+            else {"DIVISION_HEAD", "MANAGEMENT_HEAD", "HEAD", "DEPUTY", "USER"}
+            if actor.status in {"DEPUTY_CHAIRMAN", "DIVISION_HEAD"}
             else {"HEAD", "DEPUTY", "USER"}
             if actor.status == "MANAGEMENT_HEAD"
             else {"DEPUTY", "USER"}
@@ -179,9 +181,9 @@ class UserService(BaseService):
         if target.status == "ADMIN":
             # учётная запись ADMIN видна только самой себе
             return target.id == actor.id
-        if actor.status in {"ADMIN", "DIVISION_HEAD"}:
+        if actor.status in {"ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD"}:
             return True
-        if target.id == actor.id or target.status == "DIVISION_HEAD":
+        if target.id == actor.id or target.status in {"DEPUTY_CHAIRMAN", "DIVISION_HEAD"}:
             return True
         actor_management_id = await self.get_user_management_id(actor)
         target_management_id = await self.get_user_management_id(target)
@@ -281,7 +283,7 @@ class UserService(BaseService):
             "can_act_as_management_head" in changed_fields
             and data.can_act_as_management_head != user.can_act_as_management_head
             and actor is not None
-            and (actor.is_acting or actor.status not in {"ADMIN", "DIVISION_HEAD", "MANAGEMENT_HEAD"})
+            and (actor.is_acting or actor.status not in {"ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD", "MANAGEMENT_HEAD"})
         ):
             raise HTTPException(
                 status_code=403,
@@ -297,6 +299,14 @@ class UserService(BaseService):
                 status_code=403,
                 detail="Нельзя назначить эту роль",
             )
+        if (
+            actor is not None
+            and actor.status != "ADMIN"
+            and "DEPUTY_CHAIRMAN" in {user.status, status}
+            and not (actor.status == "DEPUTY_CHAIRMAN" and user.id == actor.id and status == user.status)
+        ):
+            # зама председателя назначает и меняет только администратор (свои данные он правит сам)
+            raise HTTPException(status_code=403, detail="Недостаточно прав для изменения зама председателя")
         role_changed = status != user.status
 
         department_id = (
@@ -382,7 +392,7 @@ class UserService(BaseService):
             elif management_id is not None:
                 if not await self.db.managements.get_managements(id=management_id):
                     raise HTTPException(status_code=404, detail="Управление не найдено")
-        else:  # DIVISION_HEAD
+        else:  # DEPUTY_CHAIRMAN, DIVISION_HEAD
             department_id = None
             if management_id is not None and not await self.db.managements.get_managements(
                 id=management_id
@@ -426,6 +436,10 @@ class UserService(BaseService):
     ) -> None:
         if actor_id is not None:
             actor = await self.db.users.get_actor(id=actor_id)
+            if actor.status != "ADMIN":
+                target = await self.db.users.get_one(id=user_id)
+                if target.status == "DEPUTY_CHAIRMAN":
+                    raise HTTPException(status_code=403, detail="Удалить зама председателя может только администратор")
             if actor.status == "MANAGEMENT_HEAD":
                 if actor_id == user_id:
                     raise HTTPException(

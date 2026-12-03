@@ -9,7 +9,10 @@ import logging
 from src.models.tasks import TaskTargetType
 from src.models.users import MANAGEMENT_SCOPED_STATUSES, UserStatus
 from src.services.base import BaseService
-from src.services.task_access import ADMIN_TIER, can_assign_executors, can_modify_task, can_work_with_task
+from src.services.task_access import (ADMIN_TIER, can_assign_executors, can_forward_task, can_modify_task,
+                                      can_work_with_task, forward_recipient_error, is_division_level,
+                                      is_management_level)
+from src.schemas.task_assignments import TaskAssignmentNodeSchema
 from src.schemas.tasks import (TaskStatusUpdateSchema, TaskCreateUpdateSchema, TaskUpdateSchema, TaskOutSchema,
                                TaskLiteOutSchema, TaskApiResponseSchema, TaskFullOutSchema, TaskPatchStatusSchema,
                                TaskCalendarItemSchema, BISHKEK_TZ)
@@ -103,6 +106,43 @@ class TasksService(BaseService):
         if {executor.id for executor in executors} != set(executor_ids):
             raise UserNotFoundException
 
+        if any(is_division_level(executor) for executor in executors):
+            # руководителю подразделения поручается задача всего подразделения:
+            # все управления, без ограничения отделами; остальные исполнители — из любых отделов
+            if actor.status not in ADMIN_TIER:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Поручить задачу руководителю подразделения может только руководство",
+                )
+            all_management_ids = await self.db.managements.get_all_ids()
+            if not all_management_ids:
+                raise HTTPException(status_code=400, detail="Нет ни одного управления")
+            return all_management_ids, [], TaskTargetType.MANAGEMENTS
+
+        management_heads = [executor for executor in executors if is_management_level(executor)]
+        if management_heads:
+            # начальнику управления поручается задача всего его управления; выбранные
+            # управления и отделы не учитываются, остальные исполнители добавляют свои управления
+            if actor.status not in ADMIN_TIER and actor.status != UserStatus.MANAGEMENT_HEAD.value:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Поручить задачу начальнику управления может только вышестоящее руководство",
+                )
+            if any(head.management_id is None for head in management_heads):
+                raise HTTPException(status_code=400, detail="У начальника управления не указано управление")
+            others = [executor for executor in executors if not is_management_level(executor)]
+            if any(executor.department_id is None for executor in others):
+                raise HTTPException(status_code=400, detail="У исполнителей должен быть указан отдел")
+            other_managements = await self.db.departments.get_management_ids(
+                _unique([executor.department_id for executor in others])
+            )
+            target_management_ids = _unique(
+                [head.management_id for head in management_heads] + list(other_managements.values())
+            )
+            if actor.status == UserStatus.MANAGEMENT_HEAD.value and set(target_management_ids) != set(management_ids):
+                raise HTTPException(status_code=403, detail="Можно создавать задачи только для своего управления")
+            return target_management_ids, [], TaskTargetType.MANAGEMENTS
+
         if executor_ids and not department_ids:
             if any(executor.department_id is None for executor in executors):
                 raise HTTPException(status_code=400, detail="У исполнителей должен быть указан отдел")
@@ -188,6 +228,7 @@ class TasksService(BaseService):
         await self.db.notifications.add_task_assigned(
             task_id=new_task.id, user_ids=executor_ids, author_id=user_id,
         )
+        await self.db.task_assignments.add_many(task_id=new_task.id, from_user_id=user_id, to_user_ids=executor_ids)
 
         try:
             await self.db.task_departments.connect_departments_to_task(task_id=new_task.id,
@@ -261,11 +302,9 @@ class TasksService(BaseService):
             await self.update_executors_task(executor_ids=executor_ids, task_id=task_id)
             # уведомляем только тех, кого назначили сейчас
             old_executor_ids = {executor.id for executor in old_task.executors}
-            await self.db.notifications.add_task_assigned(
-                task_id=task_id,
-                user_ids=[uid for uid in executor_ids if uid not in old_executor_ids],
-                author_id=user_id,
-            )
+            added_ids = [uid for uid in executor_ids if uid not in old_executor_ids]
+            await self.db.notifications.add_task_assigned(task_id=task_id, user_ids=added_ids, author_id=user_id)
+            await self.db.task_assignments.add_many(task_id=task_id, from_user_id=user_id, to_user_ids=added_ids)
             await self.db.task_departments.connect_departments_to_task(task_id=task_id, departments_ids=departments_ids)
             await self.db.task_managements.set_managements_to_task(task_id=task_id, management_ids=management_ids)
         except ObjectNotFoundException:
@@ -319,6 +358,85 @@ class TasksService(BaseService):
             task.can_edit = can_modify_task(actor, actor_management_id, task)
             task.can_change_status = can_work_with_task(actor, actor_management_id, task)
             task.can_assign_executors = can_assign_executors(actor, actor_management_id, task)
+            task.can_forward = can_forward_task(actor, actor_management_id, task)
+
+    async def forward_task(
+        self,
+        task_id: int,
+        user_id: int,
+        executor_ids: list[int],
+        comment: str | None = None,
+    ) -> TaskFullOutSchema:
+        """Передать (переназначить) задачу нижестоящим сотрудникам.
+
+        Получатели добавляются в исполнители, передающий остаётся (он контролирует выполнение).
+        Каждая передача пишется в историю task_assignments с родителем — передачей, по которой
+        задача пришла к передающему, так что получается дерево переназначений.
+        """
+        actor: UserOutSchema = await self.db.users.get_actor(id=user_id)
+        actor_management_id = await self.get_user_management_id(actor)
+        task = await self._get_full_task(task_id)
+        if actor.status in MANAGEMENT_SCOPED_STATUSES and actor_management_id not in {m.id for m in task.managements}:
+            raise TaskNotFoundException
+        if not can_forward_task(actor, actor_management_id, task):
+            raise HasNotRightsToTaskException
+
+        executor_ids = _unique(executor_ids)
+        recipients = await self.db.users.get_users_by_ids(executor_ids)
+        if {r.id for r in recipients} != set(executor_ids):
+            raise UserNotFoundException
+        recipient_managements = await self.db.departments.get_management_ids(
+            _unique([r.department_id for r in recipients if r.department_id is not None])
+        )
+        for recipient in recipients:
+            error = forward_recipient_error(
+                actor, actor_management_id, task, recipient, recipient_managements.get(recipient.department_id),
+            )
+            if error:
+                raise HTTPException(status_code=400, detail=error)
+
+        old_executor_ids = [executor.id for executor in task.executors]
+        added_ids = [uid for uid in executor_ids if uid not in old_executor_ids]
+        if not added_ids:
+            raise HTTPException(status_code=400, detail="Выбранные сотрудники уже исполняют задачу")
+
+        await self.update_executors_task(executor_ids=_unique(old_executor_ids + added_ids), task_id=task_id)
+        added = [r for r in recipients if r.id in added_ids]
+        widened_management_ids = None
+        if any(is_division_level(r) for r in added):
+            # передали руководителю подразделения — задача становится задачей всего подразделения
+            widened_management_ids = await self.db.managements.get_all_ids()
+        elif any(is_management_level(r) for r in added):
+            # передали начальнику управления — задача охватывает всё его управление
+            widened_management_ids = _unique(
+                [m.id for m in task.managements] + [r.management_id for r in added if is_management_level(r)]
+            )
+        if widened_management_ids is not None:
+            await self.db.task_departments.connect_departments_to_task(task_id=task_id, departments_ids=[])
+            await self.db.task_managements.set_managements_to_task(
+                task_id=task_id, management_ids=widened_management_ids,
+            )
+            await self.db.tasks.set_target_type(task_id, TaskTargetType.MANAGEMENTS)
+        await self.db.notifications.add_task_assigned(task_id=task_id, user_ids=added_ids, author_id=user_id)
+        await self.db.task_assignments.add_many(
+            task_id=task_id, from_user_id=user_id, to_user_ids=added_ids, comment=comment,
+        )
+        await self.db.save()
+        tasks_logger.info("Задача передана", extra={"user_id": user_id, "data": {
+            "task_id": task_id,
+            "title": task.title,
+            "to_user_ids": added_ids,
+            "comment": comment,
+        }})
+
+        updated = await self._get_full_task(task_id)
+        await self._mark_editable(actor, [updated])
+        return updated
+
+    async def get_assignments(self, task_id: int, user_id: int) -> list[TaskAssignmentNodeSchema]:
+        """История переназначений задачи (видна тем же, кто видит задачу)."""
+        task = await self.get_one(task_id=task_id, user_id=user_id)
+        return await self.db.task_assignments.get_task_tree(task_id, {e.id for e in task.executors})
 
     async def assign_executors(self, task_id: int, user_id: int, executor_ids: list[int]) -> TaskFullOutSchema:
         """Начальник отдела назначает исполнителей задачи из своего отдела.
@@ -344,11 +462,9 @@ class TasksService(BaseService):
             raise HTTPException(status_code=400, detail="У задачи, поручённой сотрудникам, должен остаться исполнитель")
 
         await self.update_executors_task(executor_ids=new_executor_ids, task_id=task_id)
-        await self.db.notifications.add_task_assigned(
-            task_id=task_id,
-            user_ids=[uid for uid in executor_ids if uid not in old_executor_ids],
-            author_id=user_id,
-        )
+        added_ids = [uid for uid in executor_ids if uid not in old_executor_ids]
+        await self.db.notifications.add_task_assigned(task_id=task_id, user_ids=added_ids, author_id=user_id)
+        await self.db.task_assignments.add_many(task_id=task_id, from_user_id=user_id, to_user_ids=added_ids)
         await self.db.save()
         tasks_logger.info("Назначены исполнители задачи", extra={"user_id": user_id, "data": {
             "task_id": task_id,

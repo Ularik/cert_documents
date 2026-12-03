@@ -7,6 +7,7 @@ import {
   UserCheck,
   Building2,
   Pencil,
+  Landmark,
 } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardContent } from "@/shared/ui/card";
@@ -35,6 +36,15 @@ export const STATUS_CONFIG: Record<
     avatarClass: "border-purple-400 bg-purple-100 text-purple-900",
     iconClass: "text-purple-600",
     icon: ShieldCheck,
+  },
+  DEPUTY_CHAIRMAN: {
+    label: "Зам председателя",
+    badgeClass: "bg-rose-100 text-rose-800 border-rose-200",
+    cardClass:
+      "border-rose-200/80 bg-gradient-to-br from-rose-50/40 via-white to-white",
+    avatarClass: "border-rose-400 bg-rose-100 text-rose-900",
+    iconClass: "text-rose-600",
+    icon: Landmark,
   },
   DIVISION_HEAD: {
     label: "Руководитель подразделения",

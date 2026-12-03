@@ -18,6 +18,7 @@ ROLE_LABELS = {
     "USER": "Сотрудник",
     "MANAGEMENT_HEAD": "Начальник управления",
     "DIVISION_HEAD": "Руководитель подразделения",
+    "DEPUTY_CHAIRMAN": "Зам председателя",
 }
 ROLE_ORDER = {"HEAD": 0, "DEPUTY": 1, "USER": 2}
 
@@ -147,7 +148,11 @@ def build_department_report(data: DepartmentReportData) -> bytes:
 
         table = _table(document, ["№", "Задача", "Поручена", "Срок", "Выполнена"], task_widths)
         for number, task in enumerate(employee.tasks, start=1):
-            title_text = task.title + (f"\nОт: {task.author_name}" if task.author_name else "")
+            if len(task.chain) > 2:
+                # задачу переназначали: показываем всю цепочку до сотрудника
+                title_text = f"{task.title}\nПоручение: {' → '.join(task.chain)}"
+            else:
+                title_text = task.title + (f"\nОт: {task.author_name}" if task.author_name else "")
             done_text = _fmt_date(task.done_at) + (" (с опозданием)" if _is_late(task) else "")
             _add_row(table, [
                 str(number),

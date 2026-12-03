@@ -73,6 +73,7 @@ export default function ManagementHeadTaskDetailPage({
       isUpdating={updateTask.isPending}
       isDeleting={deleteTask.isPending}
       replyBasePath="/management-head/tasks"
+      tasksPath="/management-head/tasks"
       documentDownloadBasePath="/api/management-head/tasks/task-documents"
     />
   );

@@ -11,6 +11,7 @@ import {
   Shield,
   ShieldCheck,
   BriefcaseBusiness,
+  Landmark,
 } from "lucide-react";
 import { useState, useMemo } from "react";
 
@@ -43,6 +44,12 @@ const LEADERSHIP_SECTIONS: {
     title: "Администраторы",
     icon: ShieldCheck,
     iconClass: "text-purple-600",
+  },
+  {
+    role: "DEPUTY_CHAIRMAN",
+    title: "Замы председателя",
+    icon: Landmark,
+    iconClass: "text-rose-600",
   },
   {
     role: "DIVISION_HEAD",
@@ -137,6 +144,7 @@ export default function ExecutorsView({
       const matchesManagement =
         managementFilter === "all" ||
         // начальники подразделений и администраторы не привязаны к управлению
+        user.status === "DEPUTY_CHAIRMAN" ||
         user.status === "DIVISION_HEAD" ||
         user.status === "ADMIN" ||
         getUserManagementId(user) === managementFilter;

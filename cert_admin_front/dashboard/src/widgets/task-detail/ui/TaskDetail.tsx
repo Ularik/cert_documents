@@ -34,13 +34,14 @@ import {
 
 import { TaskMainInfo } from "@/features/update-task";
 import { TaskExecutors } from "@/features/update-task";
-import { useUsers } from "@/entities/user";
+import { isDivisionLevelUser, isManagementLevelUser, useUsers } from "@/entities/user";
 import { useDepartments } from "@/entities/department";
 import { Replies as TaskReplies } from "@/features/reply-list";
 import type { UserType } from "@/entities/user";
 import type { DocumentLiteType } from "@/entities/document";
 import { formatTaskDeadline, TaskType, TaskUpdateType } from "@/entities/task";
 import { TaskStatusSelect } from "@/features/change-task-status";
+import { ForwardTaskButton, TaskAssignmentTree } from "@/features/forward-task";
 import type { TaskFormInputs } from "@/entities/task";
 
 interface TaskDetailPageProps {
@@ -55,7 +56,20 @@ interface TaskDetailPageProps {
   /** Назначение исполнителей из своего отдела (начальник отдела), без правки задачи */
   assignExecutorsFunc?: (executorIds: string[]) => Promise<unknown>;
   isAssigning?: boolean;
+  /** "/tasks" или "/management-head/tasks": для переназначения и цепочки поручения */
+  tasksPath?: string;
 }
+
+// чем выше число, тем выше роль (как ROLE_RANK на бэкенде)
+const ROLE_RANK: Record<string, number> = {
+  ADMIN: 60,
+  DEPUTY_CHAIRMAN: 55,
+  DIVISION_HEAD: 50,
+  MANAGEMENT_HEAD: 40,
+  HEAD: 30,
+  DEPUTY: 20,
+  USER: 10,
+};
 
 function parseTaskDeadline(deadline: Date | null) {
   if (!deadline) return null;
@@ -75,6 +89,7 @@ export default function TaskDetail({
   documentDownloadBasePath = "/api/tasks/task-documents",
   assignExecutorsFunc,
   isAssigning = false,
+  tasksPath = "/tasks",
 }: TaskDetailPageProps) {
   const router = useRouter();
 
@@ -104,15 +119,42 @@ export default function TaskDetail({
         : departments
             .filter((d) => taskManagementIds.includes(String(d.management_id)))
             .map((d) => String(d.id));
-    return allUsers.filter((u) =>
-      allowedDepartmentIds.includes(String(u.department_id)),
+    // руководителя подразделения может назначить руководство — задача станет общей для подразделения
+    const isTopLevel = ["ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD"].includes(user?.status);
+    return allUsers.filter(
+      (u) =>
+        (isTopLevel && isDivisionLevelUser(u)) ||
+        // начальник управления задачи: задача станет задачей всего его управления
+        ((isTopLevel || user?.status === "MANAGEMENT_HEAD") &&
+          isManagementLevelUser(u) &&
+          taskManagementIds.includes(String(u.management_id))) ||
+        allowedDepartmentIds.includes(String(u.department_id)),
     );
-  }, [allUsers, departments, task]);
+  }, [allUsers, departments, task, user?.status]);
 
   // Права на изменение вычисляет бэкенд: автор или вышестоящий в своей зоне. Общие задачи
   // управлений/отделов, кроме автора, меняют только админы и начальник управления.
   const canEdit = Boolean(task.can_edit);
   const canDelete = canEdit;
+
+  // переназначить можно нижестоящим из своей зоны и в пределах адресатов задачи;
+  // окончательно правила проверяет бэкенд
+  const forwardCandidates = useMemo(() => {
+    const myRank = ROLE_RANK[user?.status] ?? 0;
+    const executorIds = new Set((task.executors || []).map((e) => String(e.id)));
+    const taskDepartmentIds = (task.departments || []).map((d) => String(d.id));
+    return users.filter(
+      (u) =>
+        String(u.id) !== String(user?.id) &&
+        !executorIds.has(String(u.id)) &&
+        (ROLE_RANK[u.status] ?? 0) < myRank &&
+        (isDivisionLevelUser(u) ||
+          isManagementLevelUser(u) ||
+          taskDepartmentIds.length === 0 ||
+          taskDepartmentIds.includes(String(u.department_id))),
+    );
+  }, [users, task, user]);
+  const canForward = Boolean(task.can_forward);
   // если задачу можно править целиком, исполнители меняются в обычном редактировании
   const canAssign = !canEdit && Boolean(task.can_assign_executors) && Boolean(assignExecutorsFunc);
 
@@ -327,6 +369,14 @@ export default function TaskDetail({
               </>
             ))}
 
+          {canForward && !isEditing && !isAssignMode && (
+            <ForwardTaskButton
+              taskId={String(task.id)}
+              tasksPath={tasksPath}
+              candidates={forwardCandidates}
+            />
+          )}
+
           {/* Кнопка создания ответа доступна всегда, когда форма не в режиме редактирования */}
           {!isEditing && !isAssignMode && canReply && (
             <Link
@@ -460,6 +510,12 @@ export default function TaskDetail({
             form={form}
             allUsers={users}
             selectedExecutors={selectedExecutors}
+          />
+
+          <TaskAssignmentTree
+            taskId={String(task.id)}
+            tasksPath={tasksPath}
+            authorName={task.author ? `${task.author.last_name} ${task.author.username}` : "Автор удалён"}
           />
 
           <Card className="border-zinc-200 shadow-xs bg-zinc-50/50">

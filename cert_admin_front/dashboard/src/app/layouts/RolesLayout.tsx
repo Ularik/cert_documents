@@ -21,6 +21,7 @@ export default function AdminLayout({ children }: Props) {
     <ProtectedLayout
       roles={[
         "ADMIN",
+        "DEPUTY_CHAIRMAN",
         "DIVISION_HEAD",
         "MANAGEMENT_HEAD",
         "HEAD",

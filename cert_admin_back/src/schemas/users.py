@@ -8,6 +8,7 @@ class UsersAuthSchema(BaseModel):
     last_name: str
     status: Literal[
         "ADMIN",
+        "DEPUTY_CHAIRMAN",
         "DIVISION_HEAD",
         "MANAGEMENT_HEAD",
         "HEAD",
@@ -91,6 +92,7 @@ class UserUpdateSchema(BaseModel):
         "DEPUTY",
         "HEAD",
         "MANAGEMENT_HEAD",
+        "DEPUTY_CHAIRMAN",
         "DIVISION_HEAD",
         "ADMIN",
         None,

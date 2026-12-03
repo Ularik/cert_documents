@@ -36,6 +36,7 @@ interface AlertScope {
 export function alertScope(user: UserType): AlertScope {
   switch (user.status) {
     case "ADMIN":
+    case "DEPUTY_CHAIRMAN":
     case "DIVISION_HEAD":
       return {
         calendarPath: "/tasks/calendar",

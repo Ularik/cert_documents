@@ -2,6 +2,7 @@
 
 export type UserRole =
   | "ADMIN"
+  | "DEPUTY_CHAIRMAN"
   | "DIVISION_HEAD"
   | "MANAGEMENT_HEAD"
   | "HEAD"

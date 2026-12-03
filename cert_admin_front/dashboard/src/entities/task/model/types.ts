@@ -59,6 +59,8 @@ export interface TaskType {
   can_change_status?: boolean;
   /** Начальник отдела может назначить исполнителей из своего отдела, не меняя задачу */
   can_assign_executors?: boolean;
+  /** Может передать (переназначить) задачу нижестоящим */
+  can_forward?: boolean;
   status: TasksStatus;
   author_id: string;
   author: UserType;
@@ -96,4 +98,29 @@ export interface TaskCalendarParams {
   department_id?: string;
   management_id?: string;
   executor_id?: string;
+}
+
+/** Участник передачи задачи */
+export interface TaskAssignmentUserType {
+  id: number;
+  full_name: string;
+  status: string;
+  department_title: string | null;
+}
+
+/** Передача задачи «кто → кому»; дерево строится по parent_id */
+export interface TaskAssignmentNodeType {
+  id: number;
+  parent_id: number | null;
+  from_user: TaskAssignmentUserType | null;
+  to_user: TaskAssignmentUserType | null;
+  comment: string | null;
+  created_at: string;
+  /** Получатель всё ещё исполнитель задачи */
+  is_active: boolean;
+}
+
+export interface TaskForwardType {
+  executor_ids: string[];
+  comment?: string | null;
 }

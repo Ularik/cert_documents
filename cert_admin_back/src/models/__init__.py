@@ -8,3 +8,4 @@ from src.models.managements_tasks import *
 from src.models.notes import *
 from src.models.logs import *
 from src.models.notifications import *
+from src.models.task_assignments import *

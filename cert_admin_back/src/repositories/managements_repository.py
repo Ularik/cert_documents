@@ -72,6 +72,10 @@ class ManagementsRepository(BaseRepository):
         result = await self.session.execute(query)
         return set(result.scalars().all())
 
+    async def get_all_ids(self) -> list[int]:
+        result = await self.session.execute(select(Managements.id).order_by(Managements.id))
+        return list(result.scalars().all())
+
     async def has_departments(self, management_id: int) -> bool:
         query = select(Departments.id).where(Departments.management_id == management_id).limit(1)
         result = await self.session.execute(query)

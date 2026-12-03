@@ -38,7 +38,7 @@ class DepartmentService(BaseService):
         user_id: int,
     ) -> DepartmentsOutSchema:
         actor = await self.db.users.get_actor(id=user_id)
-        if actor.status not in {"ADMIN", "DIVISION_HEAD", "MANAGEMENT_HEAD", "HEAD"}:
+        if actor.status not in {"ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD", "MANAGEMENT_HEAD", "HEAD"}:
             raise HTTPException(status_code=403, detail="Недостаточно прав для создания отдела")
         if actor.status == "MANAGEMENT_HEAD" and actor.management_id != data.management_id:
             raise HTTPException(status_code=403, detail="Можно создавать отделы только в своем управлении")
@@ -146,7 +146,7 @@ class DepartmentService(BaseService):
                 status_code=403,
                 detail="Можно удалять отделы только своего управления",
             )
-        if actor.status not in {"ADMIN", "DIVISION_HEAD", "MANAGEMENT_HEAD"}:
+        if actor.status not in {"ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD", "MANAGEMENT_HEAD"}:
             raise HTTPException(status_code=403, detail="Недостаточно прав для удаления отдела")
 
         department_heads = [

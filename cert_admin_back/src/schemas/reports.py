@@ -12,6 +12,8 @@ class ReportTaskRow(BaseModel):
     deadlines: datetime | None = None
     done_at: datetime
     author_name: str | None = None
+    # кто кому передавал задачу: «автор → … → сотрудник» (заполняет сервис)
+    chain: list[str] = []
     model_config = ConfigDict(from_attributes=True)
 
 

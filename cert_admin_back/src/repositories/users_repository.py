@@ -71,6 +71,7 @@ class UsersRepository(BaseRepository):
         users_ids: list[int],
         status: Literal[
             "ADMIN",
+            "DEPUTY_CHAIRMAN",
             "DIVISION_HEAD",
             "MANAGEMENT_HEAD",
             "HEAD",
@@ -139,7 +140,7 @@ class UsersRepository(BaseRepository):
                     ),
                 )
             if include_division_heads:
-                scope = or_(scope, self.model.status == "DIVISION_HEAD")
+                scope = or_(scope, self.model.status.in_(["DEPUTY_CHAIRMAN", "DIVISION_HEAD"]))
             query = query.where(scope)
 
         result = await self.session.execute(query)

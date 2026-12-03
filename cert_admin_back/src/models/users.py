@@ -9,6 +9,7 @@ from enum import Enum
 
 class UserStatus(Enum):
     ADMIN = "ADMIN"
+    DEPUTY_CHAIRMAN = "DEPUTY_CHAIRMAN"  # зам председателя, выше руководителя подразделения
     DIVISION_HEAD = "DIVISION_HEAD"
     MANAGEMENT_HEAD = "MANAGEMENT_HEAD"
     HEAD = "HEAD"
@@ -18,6 +19,7 @@ class UserStatus(Enum):
 
 ADMIN_ACCESS_STATUSES = frozenset({
     UserStatus.ADMIN.value,
+    UserStatus.DEPUTY_CHAIRMAN.value,
     UserStatus.DIVISION_HEAD.value,
     UserStatus.MANAGEMENT_HEAD.value,
 })

@@ -38,6 +38,7 @@ const ROLE_OPTIONS = {
   HEAD: "Начальник отдела (HEAD)",
   MANAGEMENT_HEAD: "Начальник управления (MANAGEMENT_HEAD)",
   DIVISION_HEAD: "Руководитель подразделения (DIVISION_HEAD)",
+  DEPUTY_CHAIRMAN: "Зам председателя (DEPUTY_CHAIRMAN)",
 } as const;
 
 export default function ExecutorAddForm() {
@@ -58,7 +59,16 @@ export default function ExecutorAddForm() {
         ? (["USER", "DEPUTY"] as const)
         : currentRole === "DEPUTY"
           ? (["USER"] as const)
-      : currentRole === "ADMIN" || currentRole === "DIVISION_HEAD"
+      : currentRole === "ADMIN"
+        ? ([
+            "USER",
+            "DEPUTY",
+            "HEAD",
+            "MANAGEMENT_HEAD",
+            "DIVISION_HEAD",
+            "DEPUTY_CHAIRMAN",
+          ] as const)
+      : currentRole === "DEPUTY_CHAIRMAN" || currentRole === "DIVISION_HEAD"
         ? ([
             "USER",
             "DEPUTY",

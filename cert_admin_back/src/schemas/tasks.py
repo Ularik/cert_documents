@@ -92,6 +92,8 @@ class TaskFullOutSchema(TaskCreateUpdateSchema):
     can_edit: bool = False
     can_change_status: bool = False
     can_assign_executors: bool = False
+    # может передать (переназначить) задачу нижестоящим
+    can_forward: bool = False
 
 
 class TaskExecutorsAssignSchema(BaseModel):

@@ -96,7 +96,7 @@ AuthUserDep = Annotated[UserInCookiesSchema, Depends(get_current_user)]
 
 
 async def get_admin_user(user_data: UserInCookiesSchema = Depends(get_current_user)) -> UserInCookiesSchema:
-    if user_data.status not in {"ADMIN", "DIVISION_HEAD"}:
+    if user_data.status not in {"ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Недостаточно прав для выполнения операции"
@@ -118,6 +118,7 @@ SuperAdminDep = Annotated[UserInCookiesSchema, Depends(get_superadmin_user)]
 async def get_head_user(user_data: UserInCookiesSchema = Depends(get_current_user)) -> UserInCookiesSchema:
     if user_data.status not in {
         "ADMIN",
+        "DEPUTY_CHAIRMAN",
         "DIVISION_HEAD",
         "HEAD",
         "DEPUTY",
@@ -153,7 +154,7 @@ async def get_general_task_user(
 
 async def get_audit_user(user_data: UserInCookiesSchema = Depends(get_current_user)) -> UserInCookiesSchema:
     """Журнал аудита: начальники управлений и выше."""
-    if user_data.status not in {"ADMIN", "DIVISION_HEAD", "MANAGEMENT_HEAD"}:
+    if user_data.status not in {"ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD", "MANAGEMENT_HEAD"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Недостаточно прав для просмотра журнала аудита"

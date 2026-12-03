@@ -12,6 +12,7 @@ from src.repositories.notes_repository import NotesRepository
 from src.repositories.logs_repository import LogsRepository
 from src.repositories.notifications_repository import NotificationsRepository
 from src.repositories.reports_repository import ReportsRepository
+from src.repositories.task_assignments_repository import TaskAssignmentsRepository
 
 class DbManager:
     def __init__(self, session_factory):
@@ -33,6 +34,7 @@ class DbManager:
         self.logs = LogsRepository(self.session)
         self.notifications = NotificationsRepository(self.session)
         self.reports = ReportsRepository(self.session)
+        self.task_assignments = TaskAssignmentsRepository(self.session)
         return self
 
     async def __aexit__(self, *args):

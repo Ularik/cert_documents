@@ -50,7 +50,7 @@ import {
   toDateTimeLocalValue,
 } from "@/entities/task";
 import { useDepartments } from "@/entities/department";
-import { useUsers } from "@/entities/user";
+import { isDivisionLevelUser, isManagementLevelUser, useUsers } from "@/entities/user";
 import { useManagements } from "@/entities/management";
 import { UserType } from "@/entities/user";
 import {
@@ -100,7 +100,9 @@ function CreateTaskFormContent({
     user?.status === "USER";
   const isHead = user?.status === "HEAD";
   const canSelectManagement =
-    user?.status === "ADMIN" || user?.status === "DIVISION_HEAD";
+    user?.status === "ADMIN" ||
+    user?.status === "DEPUTY_CHAIRMAN" ||
+    user?.status === "DIVISION_HEAD";
   const userDeptId = user?.department_id ? String(user.department_id) : null;
   const userDepartment = departments.find(
     (department) => String(department.id) === userDeptId,
@@ -177,6 +179,22 @@ function CreateTaskFormContent({
   // Фильтруем сотрудников по выбранным отделам (если ни один отдел не выбран — показываем всех)
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
+      // руководителю подразделения руководство может поручить задачу всегда:
+      // она станет задачей всего подразделения
+      if (isDivisionLevelUser(u)) return canSelectManagement;
+      // начальнику управления — задача всего его управления
+      if (isManagementLevelUser(u)) {
+        if (canSelectManagement) {
+          return (
+            selectedManagementIds.length === 0 ||
+            selectedManagementIds.includes(String(u.management_id))
+          );
+        }
+        return (
+          user?.status === "MANAGEMENT_HEAD" &&
+          String(u.management_id) === String(fixedManagementId)
+        );
+      }
       if (selectedDepartments.length > 0) {
         return selectedDepartments.includes(String(u.department_id));
       }
@@ -190,6 +208,8 @@ function CreateTaskFormContent({
     });
   }, [
     users,
+    user?.status,
+    fixedManagementId,
     selectedDepartments,
     canSelectManagement,
     selectedManagementIds,
@@ -208,6 +228,13 @@ function CreateTaskFormContent({
       setValue("executor_ids", validExecutorIds);
     }
   }, [selectedDepartments, filteredUsers, selectedExecutors, setValue]);
+
+  const selectedExecutorUsers = useMemo(
+    () => users.filter((u) => selectedExecutors.includes(String(u.id))),
+    [users, selectedExecutors],
+  );
+  const selectsDivision = selectedExecutorUsers.some(isDivisionLevelUser);
+  const selectsManagement = !selectsDivision && selectedExecutorUsers.some(isManagementLevelUser);
 
   // Переключение выбора исполнителя
   const toggleExecutor = (userId: string) => {
@@ -580,6 +607,18 @@ function CreateTaskFormContent({
                 <Users className="h-4 w-4 text-zinc-500" />
                 Исполнители ({selectedExecutors.length})
               </Label>
+              {selectsDivision && (
+                <p className="text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-md px-2 py-1.5">
+                  Выбран руководитель подразделения — задача будет поставлена на всё
+                  подразделение (все управления), выбранные управления и отделы не учитываются.
+                </p>
+              )}
+              {selectsManagement && (
+                <p className="text-xs text-teal-700 bg-teal-50 border border-teal-200 rounded-md px-2 py-1.5">
+                  Выбран начальник управления — задача будет поставлена на всё его управление,
+                  выбранные отделы не учитываются.
+                </p>
+              )}
               <div className="border border-zinc-200 rounded-lg p-3 max-h-48 overflow-y-auto space-y-2">
                 {filteredUsers.length === 0 ? (
                   <p className="text-xs text-zinc-400 text-center py-2">

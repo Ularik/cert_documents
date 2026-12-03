@@ -186,6 +186,11 @@ class TasksRepository(BaseRepository):
         )
         await self.session.execute(query)
 
+    async def set_target_type(self, task_id: int, target_type) -> None:
+        await self.session.execute(
+            update(self.model).where(self.model.id == task_id).values(target_type=target_type)
+        )
+
     async def reset_expired_status(self, task_id: int):
         """Снимает отметку просрочки, если срок задачи перенесли в будущее или убрали."""
         query = (

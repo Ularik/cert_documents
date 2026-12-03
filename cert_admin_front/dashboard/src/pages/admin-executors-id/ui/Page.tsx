@@ -63,10 +63,10 @@ export default function ExecutorDetailPage({ params }: Props) {
     isDeleting={isDeleting} 
     handleDelete={handleDelete} 
     serverError={error || updateError}
-    isAdmin={currentUser?.status === "ADMIN" || currentUser?.status === "DIVISION_HEAD"}
+    isAdmin={["ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD"].includes(currentUser?.status ?? "")}
     isManagementHead={currentUser?.status === "MANAGEMENT_HEAD"}
     canResetPassword={currentUser?.status === "ADMIN"}
-    canGrantActing={currentUser?.status === "ADMIN" || currentUser?.status === "DIVISION_HEAD"}
+    canGrantActing={["ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD"].includes(currentUser?.status ?? "")}
     />)}
     </>
   )
