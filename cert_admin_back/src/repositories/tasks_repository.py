@@ -27,6 +27,10 @@ class TasksRepository(BaseRepository):
     model = Tasks
     schema = TaskLiteOutSchema
 
+    async def has_authored_by(self, user_id: int) -> bool:
+        query = select(select(self.model.id).where(self.model.author_id == user_id).exists())
+        return bool(await self.session.scalar(query))
+
     def _scope_filters(self,
                        department_id: int | None = None,
                        management_id: int | None = None,

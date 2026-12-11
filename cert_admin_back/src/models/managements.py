@@ -21,6 +21,7 @@ class Managements(Base):
         primaryjoin=lambda: and_(
             Managements.id == Users.management_id,
             Users.status == UserStatus.MANAGEMENT_HEAD,
+            Users.is_deactivated.is_(False),
         ),
         foreign_keys="Users.management_id",
         viewonly=True,

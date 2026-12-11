@@ -20,6 +20,8 @@ class UserService(BaseService):
             raise HTTPException(status_code=401, detail="Пользователь не найден")
         if not await AuthService().verify_password(data.password, user.hashed_password):
             raise HTTPException(status_code=401, detail="Неверный пароль!")
+        if user.is_deactivated:
+            raise HTTPException(status_code=403, detail="Учётная запись деактивирована")
 
         # пользователям из ADMIN_USERS — права админа, статус в БД остаётся прежним
         status = "ADMIN" if settings.is_env_admin(user.username, user.last_name) else user.status
@@ -276,6 +278,11 @@ class UserService(BaseService):
             if target_management_id != actor.management_id:
                 raise HTTPException(status_code=404, detail="Сотрудник не найден")
 
+        if "is_deactivated" in data.model_fields_set:
+            if data.is_deactivated is None:
+                data = data.model_copy(update={"is_deactivated": user.is_deactivated})
+            elif data.is_deactivated and actor_id == user_id:
+                raise HTTPException(status_code=403, detail="Нельзя деактивировать собственную учетную запись")
         if "can_act_as_management_head" in data.model_fields_set and data.can_act_as_management_head is None:
             data = data.model_copy(update={"can_act_as_management_head": user.can_act_as_management_head})
         changed_fields = data.model_fields_set
@@ -349,6 +356,12 @@ class UserService(BaseService):
                     status_code=422,
                     detail="Для начальника отдела и заместителя необходимо выбрать отдел",
                 )
+            if management_id is None and "management_id" not in changed_fields:
+                # управление не передавали (например, меняется только признак деактивации) —
+                # берём его из отдела
+                departments = await self.db.departments.get_departments(id=department_id)
+                if departments:
+                    management_id = departments[0].management_id
             if management_id is None:
                 raise HTTPException(
                     status_code=422,
@@ -456,5 +469,10 @@ class UserService(BaseService):
                         target_management_id = departments[0].management_id
                 if target_management_id != actor.management_id or target.status == "MANAGEMENT_HEAD":
                     raise HTTPException(status_code=404, detail="Сотрудник не найден")
+        if await self.db.tasks.has_authored_by(user_id):
+            raise HTTPException(
+                status_code=409,
+                detail="Сотрудник является автором задач, удалить его нельзя. Деактивируйте учётную запись",
+            )
         await self.db.users.delete_bulk(id=user_id)
         await self.db.save()

@@ -109,6 +109,7 @@ class UsersRepository(BaseRepository):
                 self.model.department_id,
                 self.model.management_id,
                 self.model.can_act_as_management_head,
+                self.model.is_deactivated,
                 Departments.title.label("department_title"),
             )
             .outerjoin(Departments, self.model.department_id == Departments.id)
@@ -197,6 +198,7 @@ class UsersRepository(BaseRepository):
                 self.model.department_id,
                 self.model.management_id,
                 self.model.can_act_as_management_head,
+                self.model.is_deactivated,
                 Departments.title.label("department_title"),
                 func.coalesce(stats.c.total, 0).label("total"),
                 func.coalesce(stats.c.new, 0).label("new"),

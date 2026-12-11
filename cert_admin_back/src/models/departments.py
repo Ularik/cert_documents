@@ -31,6 +31,7 @@ class Departments(Base):
         primaryjoin=lambda: and_(
             Departments.id == Users.department_id,
             Users.status == UserStatus.HEAD,
+            Users.is_deactivated.is_(False),
         ),
         foreign_keys="Users.department_id",
         viewonly=True,
@@ -41,6 +42,7 @@ class Departments(Base):
         primaryjoin=lambda: and_(
             Departments.id == Users.department_id,
             Users.status == UserStatus.DEPUTY,
+            Users.is_deactivated.is_(False),
         ),
         foreign_keys="Users.department_id",
         viewonly=True,

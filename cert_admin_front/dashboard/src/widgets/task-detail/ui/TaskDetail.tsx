@@ -527,9 +527,7 @@ export default function TaskDetail({
               <div>
                 <span className="text-zinc-400 block mb-1">Автор задачи</span>
                 <p className="font-medium text-zinc-800">
-                  {task.author
-                    ? `${task.author.username} ${task.author.last_name}`
-                    : "Автор удалён"}
+                  {task.author.username} {task.author.last_name}
                 </p>
               </div>
 

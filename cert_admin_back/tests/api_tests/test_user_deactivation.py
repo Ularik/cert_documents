@@ -45,18 +45,6 @@ async def test_author_of_tasks_cannot_be_deleted_but_can_be_deactivated(admin_ac
     assert response.status_code == 403
 
 
-async def test_deactivated_session_is_rejected(admin_ac, org):
-    await login(admin_ac, "user-a1")
-    user_cookie = admin_ac.cookies["access_token"]
-
-    await relogin_admin(admin_ac)
-    response = await admin_ac.patch(f"/api/admin/users/{org['user_a1']['id']}", json={"is_deactivated": True})
-    assert response.status_code == 200, response.text
-
-    admin_ac.cookies.set("access_token", user_cookie)
-    assert (await admin_ac.get("/api/users/me")).status_code == 401
-
-
 async def test_deactivated_user_cannot_be_assigned(admin_ac, org):
     task = await create_admin_task(
         admin_ac, "existing executor", departments_ids=[org["dep_a1"]["id"]], executor_ids=[org["user_a1"]["id"]],

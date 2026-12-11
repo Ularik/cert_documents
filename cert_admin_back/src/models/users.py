@@ -57,6 +57,11 @@ class Users(Base):
         server_default=false(),
         comment="Начальник отдела может переключаться в режим заместителя начальника управления",
     )
+    is_deactivated: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        comment="Деактивирован: не может входить и не назначается исполнителем, задачи и история сохраняются",
+    )
     replies: Mapped[list["TaskReply"]] = relationship(back_populates="author")
     first_login_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),

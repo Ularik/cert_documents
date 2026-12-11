@@ -65,6 +65,13 @@ def _task_changes(old_task, new_task, management_ids, departments_ids, executor_
     return {"title": new_task.title, "changes": changes}
 
 
+def _ensure_active(users: list[UserOutSchema]) -> None:
+    deactivated = [u for u in users if u.is_deactivated]
+    if deactivated:
+        names = ", ".join(f"{u.last_name} {u.username}" for u in deactivated)
+        raise HTTPException(status_code=400, detail=f"Сотрудник деактивирован, назначить нельзя: {names}")
+
+
 class TasksService(BaseService):
     async def _resolve_targets(
         self,
@@ -72,6 +79,7 @@ class TasksService(BaseService):
         management_ids: list[int],
         department_ids: list[int],
         executor_ids: list[int],
+        existing_executor_ids: set[int] = frozenset(),
     ) -> tuple[list[int], list[int], TaskTargetType]:
         """Приводит выбранные адресаты к согласованному виду и определяет тип назначения.
 
@@ -105,6 +113,8 @@ class TasksService(BaseService):
         executors = await self.db.users.get_users_by_ids(executor_ids)
         if {executor.id for executor in executors} != set(executor_ids):
             raise UserNotFoundException
+        # уже назначенные деактивированные исполнители остаются в задаче, новых добавить нельзя
+        _ensure_active([e for e in executors if e.id not in existing_executor_ids])
 
         if any(is_division_level(executor) for executor in executors):
             # руководителю подразделения поручается задача всего подразделения:
@@ -276,7 +286,8 @@ class TasksService(BaseService):
             raise HasNotRightsToTaskException
 
         management_ids, departments_ids, target_type = await self._resolve_targets(
-            user, management_ids, departments_ids, executor_ids
+            user, management_ids, departments_ids, executor_ids,
+            existing_executor_ids={executor.id for executor in old_task.executors},
         )
         executor_ids = _unique(executor_ids)
 
@@ -385,6 +396,7 @@ class TasksService(BaseService):
         recipients = await self.db.users.get_users_by_ids(executor_ids)
         if {r.id for r in recipients} != set(executor_ids):
             raise UserNotFoundException
+        _ensure_active(recipients)
         recipient_managements = await self.db.departments.get_management_ids(
             _unique([r.department_id for r in recipients if r.department_id is not None])
         )
@@ -452,6 +464,8 @@ class TasksService(BaseService):
         executors = await self.db.users.get_users_by_ids(executor_ids)
         if {executor.id for executor in executors} != set(executor_ids):
             raise UserNotFoundException
+        old_ids = {executor.id for executor in task.executors}
+        _ensure_active([e for e in executors if e.id not in old_ids])
         if any(executor.department_id != actor.department_id for executor in executors):
             raise HTTPException(status_code=400, detail="Назначать можно только сотрудников своего отдела")
 

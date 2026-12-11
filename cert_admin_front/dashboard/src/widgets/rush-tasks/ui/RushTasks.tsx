@@ -179,10 +179,7 @@ export default function RushTasks({
                   </div>
                   <div className="flex items-center gap-1.5">
                     <UserRound className="h-3.5 w-3.5 text-zinc-400" />
-                    Автор:{" "}
-                    {task.author
-                      ? `${task.author.username} ${task.author.last_name}`
-                      : "удалён"}
+                    Автор: {task.author.username} {task.author.last_name}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5 text-zinc-400" />

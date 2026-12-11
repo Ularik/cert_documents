@@ -58,6 +58,7 @@ class UserOutSchema(BaseModel):
     department_id: int | None
     management_id: int | None = None
     can_act_as_management_head: bool = False
+    is_deactivated: bool = False
     # служебный признак режима заместителя (выставляет get_actor), в ответы API не попадает
     is_acting: bool = Field(default=False, exclude=True)
     model_config = ConfigDict(from_attributes=True)
@@ -72,6 +73,7 @@ class UserWithDepartmentOut(BaseModel):
     management_id: int | None = None
     department_title: str | None = None
     can_act_as_management_head: bool = False
+    is_deactivated: bool = False
     model_config = ConfigDict(from_attributes=True, extra="ignore")
 
 
@@ -100,10 +102,12 @@ class UserUpdateSchema(BaseModel):
     department_id: int | None = None
     management_id: int | None = None
     can_act_as_management_head: bool | None = None
+    is_deactivated: bool | None = None
 
 
 class UserHashedPswdSchema(UserAddSchema):
     id: int
+    is_deactivated: bool = False
     model_config = ConfigDict(from_attributes=True)
 
 
