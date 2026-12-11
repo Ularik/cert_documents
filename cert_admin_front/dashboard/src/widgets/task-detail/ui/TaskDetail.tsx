@@ -121,14 +121,17 @@ export default function TaskDetail({
             .map((d) => String(d.id));
     // руководителя подразделения может назначить руководство — задача станет общей для подразделения
     const isTopLevel = ["ADMIN", "DEPUTY_CHAIRMAN", "DIVISION_HEAD"].includes(user?.status);
+    const executorIds = new Set((task.executors || []).map((e) => String(e.id)));
     return allUsers.filter(
       (u) =>
-        (isTopLevel && isDivisionLevelUser(u)) ||
+        // деактивированных не предлагаем, но уже назначенные остаются в списке
+        (!u.is_deactivated || executorIds.has(String(u.id))) &&
+        ((isTopLevel && isDivisionLevelUser(u)) ||
         // начальник управления задачи: задача станет задачей всего его управления
         ((isTopLevel || user?.status === "MANAGEMENT_HEAD") &&
           isManagementLevelUser(u) &&
           taskManagementIds.includes(String(u.management_id))) ||
-        allowedDepartmentIds.includes(String(u.department_id)),
+        allowedDepartmentIds.includes(String(u.department_id))),
     );
   }, [allUsers, departments, task, user?.status]);
 
@@ -147,6 +150,7 @@ export default function TaskDetail({
       (u) =>
         String(u.id) !== String(user?.id) &&
         !executorIds.has(String(u.id)) &&
+        !u.is_deactivated &&
         (ROLE_RANK[u.status] ?? 0) < myRank &&
         (isDivisionLevelUser(u) ||
           isManagementLevelUser(u) ||
@@ -523,7 +527,9 @@ export default function TaskDetail({
               <div>
                 <span className="text-zinc-400 block mb-1">Автор задачи</span>
                 <p className="font-medium text-zinc-800">
-                  {task.author.username} {task.author.last_name}
+                  {task.author
+                    ? `${task.author.username} ${task.author.last_name}`
+                    : "Автор удалён"}
                 </p>
               </div>
 

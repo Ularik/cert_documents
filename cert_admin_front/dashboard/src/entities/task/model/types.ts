@@ -62,8 +62,8 @@ export interface TaskType {
   /** Может передать (переназначить) задачу нижестоящим */
   can_forward?: boolean;
   status: TasksStatus;
-  author_id: string;
-  author: UserType;
+  author_id: string | null;
+  author: UserType | null;
   title: string;
   description: string | null;
   deadlines: Date | null;

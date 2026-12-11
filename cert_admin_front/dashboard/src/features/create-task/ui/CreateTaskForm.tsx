@@ -92,7 +92,12 @@ function CreateTaskFormContent({
 
   const { data: departments = [] } = useDepartments();
   const { data: managements = [] } = useManagements();
-  const { data: users = [] } = useUsers();
+  const { data: allUsers } = useUsers();
+  // деактивированные сотрудники не назначаются исполнителями
+  const users = useMemo(
+    () => (allUsers ?? []).filter((u) => !u.is_deactivated),
+    [allUsers],
+  );
 
   const isDepartmentLocked =
     user?.status === "HEAD" ||

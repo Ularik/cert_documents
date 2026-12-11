@@ -24,6 +24,8 @@ export interface UserType {
   can_act_as_management_head?: boolean;
   /** Включён режим заместителя начальника управления (только у /users/me) */
   acting?: boolean;
+  /** Деактивирован: не входит в систему и не назначается исполнителем */
+  is_deactivated?: boolean;
 }
 
 export interface UserTasksStats {
@@ -40,6 +42,7 @@ export interface UserTasksStats {
   expired: number;
   /** Время первого входа за сегодня (ISO) или null, если сегодня не входил */
   first_login_at: string | null;
+  is_deactivated?: boolean;
 }
 
 export interface UserUpdateType {
@@ -49,6 +52,7 @@ export interface UserUpdateType {
   department_id: string | null;
   management_id?: number | null;
   can_act_as_management_head?: boolean;
+  is_deactivated?: boolean;
 }
 
 export interface UserRegisterType {
@@ -86,6 +90,7 @@ export interface UserWithDepartment {
   department_title: string | null;
   management_id?: string | null;
   can_act_as_management_head?: boolean;
+  is_deactivated?: boolean;
 }
 
 export interface LoginFormData {

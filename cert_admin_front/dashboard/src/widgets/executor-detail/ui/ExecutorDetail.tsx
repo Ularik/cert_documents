@@ -91,6 +91,7 @@ export default function ExecutorDetail({
           ? Number(user.management_id)
           : null,
       can_act_as_management_head: user.can_act_as_management_head ?? false,
+      is_deactivated: user.is_deactivated ?? false,
     },
   });
 
@@ -210,7 +211,8 @@ export default function ExecutorDetail({
                 <AlertDialogDescription>
                   Это действие нельзя отменить. Пользователь{" "}
                   <strong className="text-zinc-900">{user?.username}</strong>{" "}
-                  будет навсегда удален из системы.
+                  будет навсегда удален из системы. Сотрудника, который является
+                  автором задач, удалить нельзя — его можно только деактивировать.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -501,6 +503,29 @@ export default function ExecutorDetail({
                 )}
               />
             )}
+
+            <Controller
+              name="is_deactivated"
+              control={control}
+              render={({ field }) => (
+                <label className="flex items-start gap-3 rounded-lg border border-zinc-200 p-3 cursor-pointer">
+                  <Checkbox
+                    checked={Boolean(field.value)}
+                    onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                    className="mt-0.5"
+                  />
+                  <span className="space-y-0.5">
+                    <span className="block text-sm font-medium text-zinc-900">
+                      Деактивирован
+                    </span>
+                    <span className="block text-xs text-zinc-500">
+                      Сотрудник не сможет войти в систему и не будет предлагаться
+                      исполнителем новых задач. Его задачи и история сохраняются
+                    </span>
+                  </span>
+                </label>
+              )}
+            />
 
             {/* Кнопки действия */}
             <div className="flex justify-end gap-3 pt-4 border-t border-zinc-100">

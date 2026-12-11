@@ -36,7 +36,8 @@ export default function DepartmentCreateForm({
   submitLabel,
 }: Props) {
   const router = useRouter();
-  const { data: users = [], isLoading: isUsersLoading } = useUsers();
+  const { data: allUsers = [], isLoading: isUsersLoading } = useUsers();
+  const users = allUsers.filter((user) => !user.is_deactivated);
   const {
     data: managements = [],
     isLoading: isManagementsLoading,

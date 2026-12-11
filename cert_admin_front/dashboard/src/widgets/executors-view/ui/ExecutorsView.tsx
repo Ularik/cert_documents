@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   BriefcaseBusiness,
   Landmark,
+  UserX,
 } from "lucide-react";
 import { useState, useMemo } from "react";
 
@@ -164,9 +165,19 @@ export default function ExecutorsView({
     currentUser,
   ]);
 
+  // деактивированные показываются отдельным столбцом, в остальных разделах их нет
+  const activeUsers = useMemo(
+    () => filteredUsers.filter((user) => !user.is_deactivated),
+    [filteredUsers],
+  );
+  const deactivatedUsers = useMemo(
+    () => filteredUsers.filter((user) => user.is_deactivated),
+    [filteredUsers],
+  );
+
   const regularEmployees = useMemo(() => {
-    return filteredUsers.filter((user) => user.status === "USER");
-  }, [filteredUsers]);
+    return activeUsers.filter((user) => user.status === "USER");
+  }, [activeUsers]);
 
   const employeesByDepartment = useMemo(() => {
     const groups: Record<
@@ -278,7 +289,7 @@ export default function ExecutorsView({
       ) : (
         <div className="space-y-8">
           {LEADERSHIP_SECTIONS.map(({ role, title, icon: Icon, iconClass }) => {
-            const roleUsers = filteredUsers.filter(
+            const roleUsers = activeUsers.filter(
               (user) => user.status === role,
             );
             if (roleUsers.length === 0) return null;
@@ -319,7 +330,8 @@ export default function ExecutorsView({
                 {regularEmployees.length}
               </Badge>
             </div>
-            {Object.keys(employeesByDepartment).length === 0 ? (
+            {Object.keys(employeesByDepartment).length === 0 &&
+            deactivatedUsers.length === 0 ? (
               <Card className="border-dashed border-zinc-300 bg-zinc-50/50">
                 <CardContent className="p-8 text-center text-sm text-zinc-500">
                   Сотрудников без руководящей роли не найдено.
@@ -327,6 +339,39 @@ export default function ExecutorsView({
               </Card>
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {deactivatedUsers.length > 0 && (
+                  <Card className="order-last border-dashed border-zinc-300 bg-zinc-50">
+                    <CardContent className="space-y-3 p-4">
+                      <div className="flex items-center gap-2 border-b border-zinc-200 pb-2">
+                        <UserX className="h-4 w-4 shrink-0 text-zinc-500" />
+                        <h3 className="truncate text-sm font-semibold text-zinc-600">
+                          Деактивированные
+                        </h3>
+                        <Badge
+                          variant="outline"
+                          className="ml-auto shrink-0 font-mono text-xs"
+                        >
+                          {deactivatedUsers.length}
+                        </Badge>
+                      </div>
+                      <div className="space-y-2 opacity-70">
+                        {deactivatedUsers.map((employee) => (
+                          <EmployeeCard
+                            key={employee.id}
+                            user={employee}
+                            variant="compact"
+                            readOnly={readOnly}
+                            editHref={
+                              editBasePath
+                                ? `${editBasePath}/${employee.id}`
+                                : undefined
+                            }
+                          />
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
                 {Object.entries(employeesByDepartment).map(
                   ([deptId, { title, users: deptUsers }]) => (
                     <Card key={deptId} className="border-zinc-200 bg-white">

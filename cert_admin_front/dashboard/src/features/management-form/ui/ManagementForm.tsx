@@ -35,7 +35,9 @@ export default function ManagementForm({
   const { data: users = [], isLoading: isUsersLoading, isError } = useUsers();
   const isEdit = Boolean(initialValue);
   const eligibleUsers = users.filter(
-    (user) => user.status === "USER" || String(user.id) === String(currentHeadId),
+    (user) =>
+      (user.status === "USER" && !user.is_deactivated) ||
+      String(user.id) === String(currentHeadId),
   );
 
   const {
