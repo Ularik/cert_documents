@@ -97,4 +97,6 @@ export interface LoginFormData {
   username: string;
   last_name: string;
   password: string;
+  /** «Запомнить меня»: true — сессия переживает закрытие браузера (до 00:00) */
+  remember_me: boolean;
 }

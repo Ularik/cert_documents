@@ -115,6 +115,49 @@ export default function ExecutorDetail({
       )
     : departments;
 
+  const roleOptions: [string, string][] = isAdmin
+    ? [
+        ["ADMIN", "Администратор (ADMIN)"],
+        ["DEPUTY_CHAIRMAN", "Зам председателя (DEPUTY_CHAIRMAN)"],
+        ["DIVISION_HEAD", "Руководитель подразделения (DIVISION_HEAD)"],
+        ["MANAGEMENT_HEAD", "Начальник управления (MANAGEMENT_HEAD)"],
+        ["HEAD", "Начальник отдела (HEAD)"],
+        ["DEPUTY", "Заместитель начальника (DEPUTY)"],
+        ["USER", "Сотрудник (USER)"],
+      ]
+    : isManagementHead
+    ? [
+        ["USER", "Сотрудник (USER)"],
+        ["DEPUTY", "Заместитель начальника (DEPUTY)"],
+        ["HEAD", "Начальник отдела (HEAD)"],
+      ]
+    : [
+        ["USER", "Сотрудник (USER)"],
+        ["DEPUTY", "Зам. начальника (DEPUTY)"],
+        ["HEAD", "Начальник отдела (HEAD)"],
+        ["ADMIN", "Администратор (ADMIN)"],
+      ];
+
+  // Подписи для Select: без них в поле показывается id вместо названия
+  const managementItems = {
+    none:
+      isManagementHead || selectedRole === "MANAGEMENT_HEAD" || departmentRequired
+        ? "Не выбрано"
+        : "Без управления",
+    ...Object.fromEntries(
+      managements.map((management) => [String(management.id), management.title]),
+    ),
+  };
+  const departmentItems = {
+    none: "Без отдела",
+    ...Object.fromEntries(
+      filteredDepartments.map((dept) => [
+        String(dept.id),
+        dept.title || `Отдел #${dept.id}`,
+      ]),
+    ),
+  };
+
   useEffect(() => {
     if (
       (isAdmin || isManagementHead) &&
@@ -275,6 +318,7 @@ export default function ExecutorDetail({
                 rules={{ required: "Выберите роль" }}
                 render={({ field }) => (
                   <Select
+                    items={Object.fromEntries(roleOptions)}
                     value={field.value || undefined}
                     onValueChange={(value) => {
                       field.onChange(value);
@@ -291,33 +335,11 @@ export default function ExecutorDetail({
                       clearErrors(["department_id", "management_id"]);
                     }}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Выберите роль" />
                     </SelectTrigger>
                     <SelectContent>
-                      {(isAdmin
-                        ? [
-                            ["ADMIN", "Администратор (ADMIN)"],
-                            ["DEPUTY_CHAIRMAN", "Зам председателя (DEPUTY_CHAIRMAN)"],
-                            ["DIVISION_HEAD", "Руководитель подразделения (DIVISION_HEAD)"],
-                            ["MANAGEMENT_HEAD", "Начальник управления (MANAGEMENT_HEAD)"],
-                            ["HEAD", "Начальник отдела (HEAD)"],
-                            ["DEPUTY", "Заместитель начальника (DEPUTY)"],
-                            ["USER", "Сотрудник (USER)"],
-                          ]
-                        : isManagementHead
-                        ? [
-                            ["USER", "Сотрудник (USER)"],
-                            ["DEPUTY", "Заместитель начальника (DEPUTY)"],
-                            ["HEAD", "Начальник отдела (HEAD)"],
-                          ]
-                        : [
-                            ["USER", "Сотрудник (USER)"],
-                            ["DEPUTY", "Зам. начальника (DEPUTY)"],
-                            ["HEAD", "Начальник отдела (HEAD)"],
-                            ["ADMIN", "Администратор (ADMIN)"],
-                          ]
-                      ).map(([value, label]) => (
+                      {roleOptions.map(([value, label]) => (
                         <SelectItem key={value} value={value}>
                           {label}
                         </SelectItem>
@@ -360,6 +382,7 @@ export default function ExecutorDetail({
                     }
                     render={({ field }) => (
                       <Select
+                        items={managementItems}
                         value={
                           field.value !== null && field.value !== undefined
                             ? String(field.value)
@@ -379,7 +402,7 @@ export default function ExecutorDetail({
                           }
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Выберите управление" />
                         </SelectTrigger>
                         <SelectContent>
@@ -438,6 +461,7 @@ export default function ExecutorDetail({
                 }
                 render={({ field }) => (
                   <Select
+                    items={departmentItems}
                     disabled={
                       filteredDepartments.length === 0 ||
                       ((isAdmin || isManagementHead) &&
@@ -453,7 +477,7 @@ export default function ExecutorDetail({
                       field.onChange(val === "none" ? null : val)
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Выберите отдел" />
                     </SelectTrigger>
                     <SelectContent>

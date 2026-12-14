@@ -86,6 +86,20 @@ export default function ExecutorAddForm() {
         )
       : allDepartments;
 
+  // Подписи для Select: без них в поле показывается id вместо названия
+  const managementItems = Object.fromEntries(
+    managements.map((management) => [String(management.id), management.title]),
+  );
+  const departmentItems = {
+    none: "Без отдела",
+    ...Object.fromEntries(
+      departments.map((dept) => [
+        String(dept.id),
+        dept.title || `Отдел #${dept.id}`,
+      ]),
+    ),
+  };
+
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -242,6 +256,7 @@ export default function ExecutorAddForm() {
                   rules={{ required: "Выберите роль" }}
                   render={({ field }) => (
                     <Select
+                      items={ROLE_OPTIONS}
                       value={field.value ?? undefined}
                       onValueChange={(value) => {
                         field.onChange(value);
@@ -252,7 +267,7 @@ export default function ExecutorAddForm() {
                         }
                       }}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Выберите роль" />
                       </SelectTrigger>
                       <SelectContent>
@@ -287,13 +302,14 @@ export default function ExecutorAddForm() {
                   }}
                   render={({ field }) => (
                     <Select
+                      items={managementItems}
                       disabled={isManagementsLoading}
                       value={field.value ? String(field.value) : "none"}
                       onValueChange={(value) =>
                         field.onChange(value === "none" ? null : Number(value))
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Выберите управление" />
                       </SelectTrigger>
                       <SelectContent>
@@ -337,6 +353,7 @@ export default function ExecutorAddForm() {
                   }
                   render={({ field }) => (
                     <Select
+                      items={departmentItems}
                       disabled={isDepartmentsLoading || isDepartmentLocked}
                       value={
                         field.value !== null && field.value !== undefined
@@ -347,7 +364,7 @@ export default function ExecutorAddForm() {
                         field.onChange(val === "none" ? null : val)
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full">
                         <SelectValue placeholder="Выберите отдел" />
                       </SelectTrigger>
                       <SelectContent>

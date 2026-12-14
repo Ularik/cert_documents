@@ -244,6 +244,15 @@ export default function ExecutorsView({
 
           {!managementScopeOnly && !isDepartmentScoped && (
             <Select
+              items={{
+                all: "Все управления",
+                ...Object.fromEntries(
+                  managements.map((management) => [
+                    String(management.id),
+                    management.title,
+                  ]),
+                ),
+              }}
               value={managementFilter}
               onValueChange={(value) => value && setManagementFilter(value)}
               disabled={isManagementsError}

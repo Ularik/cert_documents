@@ -91,6 +91,15 @@ export default function DepartmentsPage() {
           Фильтр по управлению
         </label>
         <Select
+          items={{
+            all: "Все управления",
+            ...Object.fromEntries(
+              managements.map((management) => [
+                String(management.id),
+                management.title,
+              ]),
+            ),
+          }}
           value={
             isManagementHead
               ? String(currentUser?.management_id ?? "")

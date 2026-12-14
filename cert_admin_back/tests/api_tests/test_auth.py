@@ -38,6 +38,28 @@ async def test_login_user_success(ac: AsyncClient, test_user):
     assert "access_token" in response.cookies
 
 
+@pytest.mark.parametrize("remember_me, persistent", [(True, True), (False, False)])
+async def test_login_remember_me_cookie(ac: AsyncClient, test_user, remember_me, persistent):
+    """«Запомнить меня»: true — cookie с expires (до 00:00), false — сессионная cookie."""
+    await test_user(title="test_user")
+    payload = {
+        "username": "test_user",
+        "last_name": "test_user",
+        "password": "test_user",
+        "remember_me": remember_me,
+    }
+    response = await ac.post("/api/users/login", json=payload)
+
+    assert response.status_code == 200
+    set_cookie = response.headers["set-cookie"].lower()
+    assert set_cookie.startswith("access_token=")
+    assert ("expires=" in set_cookie) is persistent
+
+    # сессия рабочая в обоих случаях
+    me = await ac.get("/api/users/me")
+    assert me.status_code == 200
+
+
 async def test_get_me_authorized(ac: AsyncClient, test_user):
     """Тест получения своего профиля с переданным токеном/cookie."""
     await test_user(title="test_user")

@@ -111,6 +111,15 @@ export default function ManagementForm({
             name="head_id"
             render={({ field }) => (
               <Select
+                items={{
+                  none: "Не назначен",
+                  ...Object.fromEntries(
+                    eligibleUsers.map((user) => [
+                      String(user.id),
+                      getUserDisplayName(user),
+                    ]),
+                  ),
+                }}
                 disabled={isUsersLoading || isError}
                 onValueChange={(value) =>
                   field.onChange(value === "none" ? null : Number(value))

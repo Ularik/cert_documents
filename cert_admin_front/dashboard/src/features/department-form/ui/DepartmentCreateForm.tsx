@@ -86,6 +86,15 @@ export default function DepartmentCreateForm({
     return fullName || user.username || `Пользователь #${user.id}`;
   };
 
+  // Подписи для Select: без них в поле показывается id вместо имени.
+  // Берём всех пользователей, чтобы и деактивированный руководитель отображался по имени.
+  const userItems = {
+    none: "Не выбрано",
+    ...Object.fromEntries(
+      allUsers.map((user) => [String(user.id), getUserDisplayName(user)]),
+    ),
+  };
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* Основная информация */}
@@ -112,6 +121,15 @@ export default function DepartmentCreateForm({
               }}
               render={({ field }) => (
                 <Select
+                  items={{
+                    none: "Не выбрано",
+                    ...Object.fromEntries(
+                      availableManagements.map((management) => [
+                        String(management.id),
+                        management.title,
+                      ]),
+                    ),
+                  }}
                   disabled={
                     isManagementsLoading ||
                     availableManagements.length === 0 ||
@@ -237,6 +255,7 @@ export default function DepartmentCreateForm({
               name="head_id"
               render={({ field }) => (
                 <Select
+                  items={userItems}
                   disabled={isUsersLoading}
                   onValueChange={(val) =>
                     field.onChange(val === "none" ? null : Number(val))
@@ -278,6 +297,7 @@ export default function DepartmentCreateForm({
               name="deputy_head_id"
               render={({ field }) => (
                 <Select
+                  items={userItems}
                   disabled={isUsersLoading}
                   onValueChange={(val) =>
                     field.onChange(val === "none" ? null : Number(val))
