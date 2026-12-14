@@ -103,7 +103,11 @@ export default function LoginPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div role="form" className="space-y-4">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+            className="space-y-4"
+          >
             {/* Username Field */}
             <div className="space-y-2">
               <Label htmlFor="username">Имя пользователя</Label>
@@ -215,8 +219,7 @@ export default function LoginPage() {
 
             {/* Submit Button */}
             <Button
-              type="button"
-              onClick={handleSubmit(onSubmit)}
+              type="submit"
               className="w-full"
               disabled={isPending}
             >
@@ -229,7 +232,7 @@ export default function LoginPage() {
                 "Войти"
               )}
             </Button>
-          </div>
+          </form>
         </CardContent>
       </Card>
     </div>
