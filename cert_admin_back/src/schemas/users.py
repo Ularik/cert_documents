@@ -24,9 +24,6 @@ class UserLoginSchema(BaseModel):
     username: str
     last_name: str
     password: str
-    # «Запомнить меня»: True — cookie живёт до 00:00 и переживает закрытие браузера,
-    # False — сессионная cookie (удаляется при закрытии браузера)
-    remember_me: bool = True
 
 
 class UserInCookiesSchema(BaseModel):
@@ -35,8 +32,6 @@ class UserInCookiesSchema(BaseModel):
     status: str
     # True — начальник отдела работает в режиме заместителя начальника управления
     acting: bool = False
-    # «Запомнить меня» при входе — сохраняется при перевыпуске токена (switch-role)
-    remember: bool = True
 
 
 class SwitchRoleSchema(BaseModel):

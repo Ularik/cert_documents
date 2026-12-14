@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { Checkbox } from "@/shared/ui/checkbox";
 import {
   Card,
   CardContent,
@@ -19,73 +18,26 @@ import { useLogin } from "@/entities/user";
 import { useRouter } from "next/navigation";
 import { getApiErrorMessage } from "@/shared/lib/apiError";
 
-/** Ключ localStorage, где при «Запомнить меня» хранятся имя и фамилия (пароль не хранится). */
-const REMEMBERED_LOGIN_KEY = "remembered_login";
-
-type RememberedLogin = Pick<LoginFormData, "username" | "last_name">;
-
-function readRememberedLogin(): RememberedLogin | null {
-  try {
-    const raw = localStorage.getItem(REMEMBERED_LOGIN_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<RememberedLogin>;
-    if (typeof parsed.username !== "string" || typeof parsed.last_name !== "string") {
-      return null;
-    }
-    return { username: parsed.username, last_name: parsed.last_name };
-  } catch {
-    return null;
-  }
-}
-
-function saveRememberedLogin(values: LoginFormData) {
-  try {
-    if (values.remember_me) {
-      const data: RememberedLogin = {
-        username: values.username,
-        last_name: values.last_name,
-      };
-      localStorage.setItem(REMEMBERED_LOGIN_KEY, JSON.stringify(data));
-    } else {
-      localStorage.removeItem(REMEMBERED_LOGIN_KEY);
-    }
-  } catch {
-    // localStorage недоступен (приватный режим и т.п.) — просто не запоминаем
-  }
-}
-
 export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    control,
-    reset,
     formState: { errors },
   } = useForm<LoginFormData>({
     defaultValues: {
       username: "",
       last_name: "",
       password: "",
-      remember_me: false,
     },
   });
 
   const [showPassword, setShowPassword] = useState(false);
-
-  // Подставляем запомненные имя и фамилию (localStorage доступен только на клиенте)
-  useEffect(() => {
-    const remembered = readRememberedLogin();
-    if (remembered) {
-      reset({ ...remembered, password: "", remember_me: true });
-    }
-  }, [reset]);
 
   const { mutate: login, isPending, isError, error } = useLogin();
   const router = useRouter();
   function onSubmit(values: LoginFormData) {
     login(values, {
       onSuccess: () => {
-        saveRememberedLogin(values);
         router.push("/admin");
       },
     });
@@ -188,24 +140,6 @@ export default function LoginPage() {
                   {errors.password.message}
                 </p>
               )}
-            </div>
-
-            {/* Remember Me */}
-            <div className="flex items-center gap-2">
-              <Controller
-                control={control}
-                name="remember_me"
-                render={({ field }) => (
-                  <Checkbox
-                    id="remember_me"
-                    checked={field.value}
-                    onCheckedChange={(checked) => field.onChange(checked === true)}
-                  />
-                )}
-              />
-              <Label htmlFor="remember_me" className="cursor-pointer font-normal">
-                Запомнить меня
-              </Label>
             </div>
 
             {isError && (

@@ -25,14 +25,14 @@ class UserService(BaseService):
 
         # пользователям из ADMIN_USERS — права админа, статус в БД остаётся прежним
         status = "ADMIN" if settings.is_env_admin(user.username, user.last_name) else user.status
-        payload = UserInCookiesSchema(user_id=user.id, status=status, remember=data.remember_me)
+        payload = UserInCookiesSchema(**{"user_id": user.id, "status": status})
         access_token = await AuthService().create_access_token(payload)
         await self.db.users.mark_first_login_today(user.id)
         await self.db.save()
         auth_logger.info("Вход в систему", extra={"user_id": user.id})
         return access_token
 
-    async def switch_role(self, user_id: int, role: str | None, remember: bool = True) -> tuple[str, str]:
+    async def switch_role(self, user_id: int, role: str | None) -> tuple[str, str]:
         """Включает (role=MANAGEMENT_HEAD) или выключает (role=None) режим заместителя
         начальника управления. Возвращает новый токен и эффективную роль."""
         user = await self.db.users.get_one(id=user_id)
@@ -40,7 +40,7 @@ class UserService(BaseService):
             raise HTTPException(status_code=403, detail="Режим недоступен для этой учётной записи")
 
         if role is None:
-            payload = UserInCookiesSchema(user_id=user.id, status=user.status, remember=remember)
+            payload = UserInCookiesSchema(user_id=user.id, status=user.status)
             auth_logger.info("Выход из режима заместителя начальника управления", extra={"user_id": user.id})
         else:
             if not can_act_as_management_head(user):
@@ -50,7 +50,7 @@ class UserService(BaseService):
                 )
             if await self.get_user_management_id(user) is None:
                 raise HTTPException(status_code=422, detail="Отдел сотрудника не относится ни к одному управлению")
-            payload = UserInCookiesSchema(user_id=user.id, status="MANAGEMENT_HEAD", acting=True, remember=remember)
+            payload = UserInCookiesSchema(user_id=user.id, status="MANAGEMENT_HEAD", acting=True)
             auth_logger.info("Включён режим заместителя начальника управления", extra={"user_id": user.id})
 
         return await AuthService().create_access_token(payload), payload.status

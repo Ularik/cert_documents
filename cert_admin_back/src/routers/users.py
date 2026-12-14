@@ -10,17 +10,11 @@ from src.services.auth import next_session_reset
 router = APIRouter(prefix="/users", tags=["Пользователи"])
 
 
-def set_auth_cookie(response: Response, access_token: str, remember: bool) -> None:
-    """remember=True — cookie удаляется браузером в 00:00 одновременно с истечением токена;
-    remember=False — сессионная cookie, удаляется при закрытии браузера (токен всё равно истекает в 00:00)."""
-    expires = next_session_reset().astimezone(timezone.utc) if remember else None
-    response.set_cookie("access_token", access_token, secure=False, expires=expires)
-
-
 @router.post("/login")
 async def login_user(db: DBDep, data: UserLoginSchema, response: Response):
     access_token = await UserService(db).login_user(data)
-    set_auth_cookie(response, access_token, data.remember_me)
+    # Cookie удаляется браузером в 00:00 одновременно с истечением токена
+    response.set_cookie("access_token", access_token, secure=False, expires=next_session_reset().astimezone(timezone.utc))
     return {"access_token": access_token}
 
 
@@ -67,10 +61,8 @@ async def get_me(db: DBDep, user: AuthUserDep):
 
 @router.post("/switch-role", summary="Включить/выключить режим заместителя начальника управления")
 async def switch_role(db: DBDep, user: AuthUserDep, data: SwitchRoleSchema, response: Response):
-    access_token, status = await UserService(db).switch_role(
-        user_id=user.user_id, role=data.role, remember=user.remember,
-    )
-    set_auth_cookie(response, access_token, user.remember)
+    access_token, status = await UserService(db).switch_role(user_id=user.user_id, role=data.role)
+    response.set_cookie("access_token", access_token, secure=False, expires=next_session_reset().astimezone(timezone.utc))
     return {"status": status, "acting": data.role is not None}
 
 
